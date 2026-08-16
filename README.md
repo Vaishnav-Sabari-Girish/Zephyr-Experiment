@@ -1,5 +1,11 @@
 # Zephyr Programs
 
+> [!IMPORTANT]
+> Development is done on
+> [Codeberg](https://codeberg.org/Vaishnav-Sabari-Girish/Zephyr-Experiment) with
+> a mirror in
+> [GitHub](https://github.com/Vaishnav-Sabari-Girish/Zephyr-Experiment)
+
 This repo contains a list of programs written using Zephyr RTOS for the
 following boards
 
