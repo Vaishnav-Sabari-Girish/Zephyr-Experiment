@@ -1,0 +1,19 @@
+menu "RP2040-Zero Blinky"
+
+config SAMPLE_LED_UPDATE_DELAY
+        int "Delay between LED updates in ms"
+        default 50
+        help
+          Delay between LED updates in ms
+
+config SAMPLE_LED_BRIGHTNESS
+        int "LED brightness"
+        default 16
+        range 1 255
+        help
+          Brightness level of each LED. Defaults to low level
+          to make it easier to differentiate colors
+
+endmenu
+
+source "Kconfig.zephyr"

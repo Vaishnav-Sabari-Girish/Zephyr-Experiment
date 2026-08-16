@@ -1,0 +1,73 @@
+# Zephyr RP2040-Zero helper
+
+BUILD_DIR := "build"
+
+build:
+    @west build -b rp2040_zero .
+
+pristine:
+    @west build -p always -b rp2040_zero .
+
+flash:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    echo "Looking for RP2040 in bootloader mode..."
+
+    DEV=$(lsblk -o NAME,LABEL -n -l | awk '$2=="RPI-RP2" {print "/dev/"$1}')
+
+    if [ -z "$DEV" ]; then
+        echo "❌ No RPI-RP2 found!"
+        echo "   → Hold BOOT button, plug in USB (or press RESET while holding BOOT)"
+        echo "   → Then run 'just flash' again"
+        exit 1
+    fi
+
+    echo "✓ Found board at $DEV"
+
+    sudo mkdir -p /mnt/rp2
+    if ! mountpoint -q /mnt/rp2; then
+        sudo mount -t vfat -o sync,uid=$(id -u),gid=$(id -g) "$DEV" /mnt/rp2
+    fi
+
+    echo "⚡ Flashing..."
+    cp {{BUILD_DIR}}/zephyr/zephyr.uf2 /mnt/rp2/
+
+    echo "✅ Done! Board should reboot."
+    sleep 1.5
+    sudo umount /mnt/rp2 || true
+
+nuke:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    echo "🧹 Nuking RP2040 flash memory..."
+
+    DEV=$(lsblk -o NAME,LABEL -n -l | awk '$2=="RPI-RP2" {print "/dev/"$1}')
+
+    if [ -z "$DEV" ]; then
+        echo "❌ No RPI-RP2 found! Put the board into bootloader mode first."
+        exit 1
+    fi
+
+    sudo mkdir -p /mnt/rp2
+    if ! mountpoint -q /mnt/rp2; then
+        sudo mount -t vfat -o sync,uid=$(id -u),gid=$(id -g) "$DEV" /mnt/rp2
+    fi
+
+    if [ ! -f flash_nuke.uf2 ]; then
+        echo "⬇️  Downloading flash_nuke.uf2..."
+        curl -L -s -o flash_nuke.uf2 https://raw.githubusercontent.com/Pwea/Flash-Nuke/main/flash_nuke.uf2
+    fi
+
+    echo "💣 Copying flash_nuke.uf2..."
+    cp flash_nuke.uf2 /mnt/rp2/
+
+    echo "⏳ Waiting for flash erase..."
+    sleep 2
+    sudo umount /mnt/rp2 || true
+    echo "✅ Flash memory nuked! Board will reboot."
+
+clean:
+    @rm -rf {{BUILD_DIR}} compile_commands.json
+    @echo "Cleaned"

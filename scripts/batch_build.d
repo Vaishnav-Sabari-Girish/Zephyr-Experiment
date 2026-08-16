@@ -18,7 +18,8 @@ void main() {
         "nucleo-l433rc-p": "nucleo_l433rc_p",
         "nrf52840dk": "nrf52840dk/nrf52840",
         "frdm_mcxa156": "frdm_mcxa156",
-        "frdm_mcxn236": "frdm_mcxn236"
+        "frdm_mcxn236": "frdm_mcxn236",
+        "rp2040_zero": "rp2040_zero"
     ];
 
     writeln("🚀 Starting Zephyr Multi-Board Batch Builder...".blue.bold);
