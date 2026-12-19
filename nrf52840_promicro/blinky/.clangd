@@ -1,0 +1,10 @@
+CompileFlags:
+  Remove:
+    - -fno-reorder-functions
+    - -fno-defer-pop
+    - -fno-printf-return-value
+    - -mfp16-format=ieee
+    - -mtp=soft
+    - -specs=*
+    - --param=*
+Compiler: clang
