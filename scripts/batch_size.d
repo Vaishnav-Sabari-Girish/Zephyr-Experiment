@@ -18,7 +18,7 @@ import std.format : format;
 import colored;
 
 void main() {
-    string[] targetDirs = ["nucleo-l433rc-p", "nrf52840dk", "frdm_mcxa156", "frdm_mcxn236", "rp2040_zero"];
+    string[] targetDirs = ["nucleo-l433rc-p", "nrf52840dk", "frdm_mcxa156", "frdm_mcxn236", "rp2040_zero", "nrf52840_promicro"];
 
     writeln("📊 Starting Multi-Board Firmware Size Profiler...".blue.bold);
     

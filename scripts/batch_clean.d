@@ -13,7 +13,7 @@ import std.algorithm : canFind;
 import colored;
 
 void main() {
-    string[] targetDirs = ["nucleo-l433rc-p", "nrf52840dk", "frdm_mcxa156", "frdm_mcxn236", "rp2040_zero"];
+    string[] targetDirs = ["nucleo-l433rc-p", "nrf52840dk", "frdm_mcxa156", "frdm_mcxn236", "rp2040_zero", "nrf52840_promicro"];
     string rootBuildDir = "build";
 
     writeln("🧹 Starting Zephyr Batch Cleaner...".blue.bold);

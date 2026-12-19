@@ -19,7 +19,8 @@ void main() {
         "nrf52840dk": "nrf52840dk/nrf52840",
         "frdm_mcxa156": "frdm_mcxa156",
         "frdm_mcxn236": "frdm_mcxn236",
-        "rp2040_zero": "rp2040_zero"
+        "rp2040_zero": "rp2040_zero",
+        "nrf52840_promicro": "promicro_nrf52840/nrf52840"
     ];
 
     writeln("🚀 Starting Zephyr Multi-Board Batch Builder...".blue.bold);

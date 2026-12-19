@@ -1,0 +1,76 @@
+version = "1"
+
+[ingredients]
+board     = "promicro_nrf52840/nrf52840"
+build_dir = "build"
+# Volume label the UF2 bootloader shows up with. Check yours with:
+#   lsblk -o NAME,LABEL   (right after double-tapping RST)
+uf2_label = "NICENANO"
+
+[sigil.build]
+silent = true
+description = "Build the project"
+run = "west build -b {{board}} ."
+
+[sigil.pristine]
+silent = true
+description = "Pristine build the project"
+run = "west build -p always -b {{board}} ."
+
+[sigil.flash]
+silent = true
+description = "Flash via UF2 bootloader (double-tap RST when prompted)"
+run = '''
+set -eu
+
+UF2="{{build_dir}}/zephyr/zephyr.uf2"
+MNT=/mnt/nrf52
+
+if [ ! -f "$UF2" ]; then
+    echo "❌ $UF2 not found"
+    echo "   → Add CONFIG_BUILD_OUTPUT_UF2=y to prj.conf, then run: grim cast build"
+    exit 1
+fi
+
+echo "👉 Double-tap RST to GND now (waiting up to 20s for '{{uf2_label}}')..."
+
+DEV=""
+i=0
+while [ "$i" -lt 200 ]; do
+    DEV=$(lsblk -o NAME,LABEL -n -l | awk '$2=="{{uf2_label}}" {print "/dev/"$1}' | head -n1)
+    [ -n "$DEV" ] && break
+    sleep 0.1
+    i=$((i + 1))
+done
+
+if [ -z "$DEV" ]; then
+    echo "❌ No '{{uf2_label}}' drive appeared."
+    echo "   → Run 'lsblk -o NAME,LABEL' after a double-tap and fix uf2_label if it differs"
+    exit 1
+fi
+
+echo "✓ Found board at $DEV"
+
+sudo mkdir -p "$MNT"
+if ! mountpoint -q "$MNT"; then
+    sudo mount -t vfat -o sync,uid=$(id -u),gid=$(id -g) "$DEV" "$MNT"
+fi
+
+echo "⚡ Flashing..."
+# The board reboots as soon as the last block lands, so cp may report an error
+# even on success. Judge by whether the LED blinks.
+cp "$UF2" "$MNT/" || echo "(cp reported an error; the board may have already rebooted)"
+sync || true
+
+echo "✅ Done! Board should reboot into the app."
+sleep 1.5
+sudo umount "$MNT" 2>/dev/null || true
+'''
+
+[sigil.clean]
+silent = true
+description = "Clean build artifacts"
+run = '''
+rm -rf {{build_dir}} compile_commands.json
+echo "Cleaned"
+'''

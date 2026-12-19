@@ -14,6 +14,7 @@ following boards
 3. [NXP FRDM-MCXA156](./frdm_mcxa156/README.md)
 4. [NXP FRDM-MCXN236](./frdm_mcxn236/README.md)
 5. [Waveshare RP2040-Zero](./rp2040_zero/README.md)
+6. [Pro Micro nRF52840](./nrf52840_promicro/README.md)
 
 ## Steps for reproduction of environment
 
