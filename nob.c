@@ -1,6 +1,7 @@
 // Task runner for the Zephyr projects (replaces the justfile)
 //   Bootstrap once:  clang nob.c -o nob
 //   Then:            ./nob <command>
+#include <unistd.h>
 #define HELP_IMPLEMENTATION
 #include "help.h"
 
@@ -29,11 +30,11 @@ static bool run_script(const char *script, const char *arg)
     return ok;
 }
 
-// Compile batch_build.c, run it, then delete the binary
-static bool build(void)
+// Compile scripts/<name>.c, run it (arg may be NULL), then delete the binary
+static bool run_c_script(const char *name, const char *arg)
 {
-    const char *src = SCRIPT_FOLDER "batch_build.c";
-    const char *out = SCRIPT_FOLDER "batch_build";
+    const char *src = nob_temp_sprintf(SCRIPT_FOLDER "%s.c", name);
+    const char *out = nob_temp_sprintf(SCRIPT_FOLDER "%s", name);
 
     Nob_Cmd cmd = {0};
     nob_cmd_append(&cmd, "clang", "-Wall", "-Wextra", "-o", out, src);
@@ -41,8 +42,9 @@ static bool build(void)
 
     if (ok) {
         nob_cmd_append(&cmd, out);
+        if (arg) nob_cmd_append(&cmd, arg);
         ok = nob_cmd_run(&cmd);
-        nob_delete_file(out);   // remove it even if the run failed
+        nob_delete_file(out);
     }
 
     nob_cmd_free(cmd);
@@ -81,10 +83,9 @@ int main(int argc, char **argv)
     const char *command = argv[1];
     const char *arg = argc > 2 ? argv[2] : NULL;
 
-    if (help_was_called("build")) return build() ? 0 : 1;
+    if (help_was_called("build")) return run_c_script("batch_build", NULL) ? 0 : 1;
     if (help_was_called("clean")) return clean() ? 0 : 1;
-    if (help_was_called("size"))
-        return run_script("./" SCRIPT_FOLDER "batch_size.d", NULL) ? 0 : 1;
+    if (help_was_called("size")) return run_c_script("batch_size", NULL) ? 0 : 1;
     if (help_was_called("check") || help_was_called("chk")) {
         return run_script("./" SCRIPT_FOLDER "batch_check.d", arg) ? 0 : 1;
     }

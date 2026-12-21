@@ -15,8 +15,8 @@
  * Notes:
  *   - Separators are strings ("|", not '|'), so "│", "─" or " :: " work too.
  *   - All strings are copied; you may reuse your buffers after each call.
- *   - Width = number of UTF-8 code points. Wide characters (CJK, emoji),
- *     combining marks and ANSI color codes will misalign.
+ *   - Width = number of UTF-8 code points, not counting ANSI color codes.
+ *     Wide characters (CJK, emoji) and combining marks will misalign.
  *   - Control characters such as '\n' and '\t' are stored as spaces.
  */
 #ifndef TABLE_H
@@ -67,12 +67,22 @@ static inline size_t table__cp_len(const char *s)
     return n;
 }
 
-/* Number of code points in s. */
+/* Number of visible code points in s (ANSI "ESC [ ... m" codes take none). */
 static inline size_t table__width(const char *s)
 {
     size_t w = 0;
-    for (; *s; s += table__cp_len(s))
-        w++;
+    while (*s) {
+        if (s[0] == '\x1b' && s[1] == '[') {
+            s += 2;
+            while (*s && *s != 'm')
+                s++;
+            if (*s)
+                s++;
+        } else {
+            s += table__cp_len(s);
+            w++;
+        }
+    }
     return w;
 }
 
@@ -214,7 +224,7 @@ static inline int table_add_row_n(table_t *t, const char *const *cells,
             return -1;
         }
         for (char *p = row[i]; *p; p++)
-            if ((unsigned char)*p < 32 || *p == 127)
+            if (((unsigned char)*p < 32 && *p != '\x1b') || *p == 127)
                 *p = ' ';
     }
 
@@ -266,6 +276,46 @@ static inline void table_print(const table_t *t, FILE *out)
         }
         fputc('\n', out);
     }
+}
+
+/* "+-----+----+" line used by table_print_boxed(). */
+static inline void table__border(const table_t *t, FILE *out)
+{
+    for (size_t c = 0; c < t->ncols; c++) {
+        fputc('+', out);
+        table__repeat(out, '-', t->widths[c] + 2);
+    }
+    fputs("+\n", out);
+}
+
+/*
+ * Print with an outer border and a line under the first (header) row.
+ * Ignores the separators set by table_set_separators().
+ */
+static inline void table_print_boxed(const table_t *t, FILE *out)
+{
+    if (!t || !out)
+        return;
+
+    table__border(t, out);
+    for (size_t r = 0; r < t->nrows; r++) {
+        for (size_t c = 0; c < t->ncols; c++) {
+            const char *s = t->cells[r * t->ncols + c];
+            size_t pad = t->widths[c] - table__width(s);
+            size_t left = t->aligns[c] == TABLE_RIGHT    ? pad
+                          : t->aligns[c] == TABLE_CENTER ? pad / 2
+                                                         : 0;
+            fputc('|', out);
+            table__repeat(out, ' ', left + 1);
+            fputs(s, out);
+            table__repeat(out, ' ', pad - left + 1);
+        }
+        fputs("|\n", out);
+        if (r == 0)
+            table__border(t, out);
+    }
+    if (t->nrows > 1)
+        table__border(t, out);
 }
 
 #endif /* TABLE_H */
