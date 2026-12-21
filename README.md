@@ -41,22 +41,22 @@ This allows you to create zephyr apps anywhere in your system.
 
 I have created scripts for making user experience better.
 
-If you have `just` install run
+It uses [`nob.h`](https://github.com/tsoding/nob.h/) for the scripts. So you
+need to compile that first
 
 ```bash
-just build
-just size 
-just clean
-just check <config_name>   # Eg: just check GPIO
-just dts <dts_node>        # Eg: just check button0
+# Using gcc
+gcc nob.c -o nob
+
+# Using clang
+clang nob.c -o nob
+
+# Using zig
+zig cc nob.c -o nob    # Minimum zig version is 0.15.2
 ```
 
-Or run:
+Then to see which scripts can be run:
 
-```bash 
-./scripts/batch_build.d          # To build 
-./scripts/batch_clean.d          # To clean
-./scripts/batch_size.d           # To check binary size
-./scripts/batch_check.d <config_name>         # To check the enabled and disabled configs in KConfig
-./scripts/batch_dts.d   <dts_node>            # To check the data regarding specific DTS node
+```bash
+./nob --help
 ```
