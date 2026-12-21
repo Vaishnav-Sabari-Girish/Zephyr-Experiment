@@ -7,4 +7,4 @@ CMake = "CMake"
 ser = "ser"
 
 [files]
-extend-exclude = ["CHANGELOG.md"]
+extend-exclude = ["CHANGELOG.md", "nob.c", "*.h"]
