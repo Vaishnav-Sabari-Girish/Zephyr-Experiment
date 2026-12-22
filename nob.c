@@ -94,7 +94,11 @@ int main(int argc, char **argv)
         return run_c_script("batch_check", arg) ? 0 : 1;
     }
     if (help_was_called("devicetree") || help_was_called("dts")) {
-        return run_script("./" SCRIPT_FOLDER "batch_dts.d", arg) ? 0 : 1;
+        if (!arg) {
+            fprintf(stderr, "Usage: ./nob devicetree <DTS_PARAMETER_NAME>\n");
+            return 1;
+        }
+        return run_c_script("batch_dts", arg) ? 0 : 1;
     }
 
     return 1;

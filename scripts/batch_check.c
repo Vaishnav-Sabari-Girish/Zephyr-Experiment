@@ -8,7 +8,6 @@
 #include <sys/stat.h>
 #include <ctype.h>
 #include "color.h"
-#include "table.h"
 
 // input and output may be the same buffer
 void strip(const char *input, char *output) {
