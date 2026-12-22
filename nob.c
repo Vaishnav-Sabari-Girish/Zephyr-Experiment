@@ -15,8 +15,8 @@ static void register_help(void)
     help_add_command("Commands", "build", "Build all Zephyr projects across all configured boards");
     help_add_command("Commands", "clean", "Clean all build artifacts, local folders, and symlinks");
     help_add_command("Commands", "size", "Display a memory profiling table for all compiled binaries");
-    help_add_option("Commands", "check", "c", "Inspect generated KConfig files");
-    help_add_option("Commands", "devicetree", "dts", "Run the devicetree script for a node");
+    help_add_command("Commands", "check", "Inspect generated KConfig files");
+    help_add_command("Commands", "dts", "Run the devicetree script for a node");
 }
 
 // Run one of the D scripts, with an optional argument (NULL = none)
@@ -71,12 +71,12 @@ static bool clean(void)
 
 int main(int argc, char **argv)
 {
+    NOB_GO_REBUILD_URSELF(argc, argv);
     register_help();
 
     if (help_parse(argc, argv) != 0)
         return 1;
 
-    NOB_GO_REBUILD_URSELF(argc, argv);
 
     const char *program = argv[0];
 
@@ -86,8 +86,12 @@ int main(int argc, char **argv)
     if (help_was_called("build")) return run_c_script("batch_build", NULL) ? 0 : 1;
     if (help_was_called("clean")) return clean() ? 0 : 1;
     if (help_was_called("size")) return run_c_script("batch_size", NULL) ? 0 : 1;
-    if (help_was_called("check") || help_was_called("chk")) {
-        return run_script("./" SCRIPT_FOLDER "batch_check.d", arg) ? 0 : 1;
+    if (help_was_called("check") || help_was_called("c")) {
+        if (!arg) {
+            fprintf(stderr, "Usage: ./nob check <CONFIG_NAME>\n");
+            return 1;
+        }
+        return run_c_script("batch_check", arg) ? 0 : 1;
     }
     if (help_was_called("devicetree") || help_was_called("dts")) {
         return run_script("./" SCRIPT_FOLDER "batch_dts.d", arg) ? 0 : 1;
