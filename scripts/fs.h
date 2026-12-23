@@ -1,4 +1,4 @@
-// fs.h - v1.2.0 - D-like std.file / std.path for C99 on POSIX (Linux, BSD, macOS)
+// fs.h - v1.3.0 - D-like std.file / std.path for C99 on POSIX (Linux, BSD, macOS)
 //
 // # STB-style Single Header Library
 //
@@ -16,6 +16,8 @@
 //   std.file.isDir        -> fs_is_dir()
 //   std.file.exists       -> fs_exists()
 //   std.file.symlink      -> fs_symlink()
+//   std.file.mkdir        -> fs_mkdir()
+//   (no D equivalent)     -> fs_touch()
 //   std.file.remove       -> fs_remove()
 //   std.file.rmdirRecurse -> fs_remove_all()
 //   std.file.readText     -> fs_read_text()
@@ -102,6 +104,14 @@ FSDEF void fs_entries_free(Fs_Entries *list);
 FSDEF bool fs_exists(const char *path);
 FSDEF bool fs_is_dir(const char *path);
 
+// Create ONE directory, like D's mkdir(). The permissions are 0777 minus your
+// umask (normally 0755). Fails with errno EEXIST if the path already exists
+// and ENOENT if the parent directory does not exist.
+FSDEF bool fs_mkdir(const char *path);
+// Like the `touch` command: create an empty file if `path` does not exist,
+// otherwise set its modification time to now. File content is never changed.
+FSDEF bool fs_touch(const char *path);
+
 // Create a symbolic link at `link` pointing to `target`.
 FSDEF bool fs_symlink(const char *target, const char *link);
 // Delete a file or a symlink (never its target). Not for directories.
@@ -167,6 +177,7 @@ FSDEF void fs_lines_free(Fs_Lines *lines);
 #define FS_IMPLEMENTATION_DONE_
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <errno.h>
 #include <string.h>
@@ -289,6 +300,23 @@ FSDEF bool fs_is_dir(const char *path)
 {
     struct stat st;
     return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+FSDEF bool fs_mkdir(const char *path)
+{
+    return mkdir(path, 0777) == 0;
+}
+
+FSDEF bool fs_touch(const char *path)
+{
+    // Existing path (file or directory): only update the times
+    if (utimensat(AT_FDCWD, path, NULL, 0) == 0) return true;
+    if (errno != ENOENT) return false;
+
+    // O_EXCL: if somebody created it meanwhile, fail instead of truncating
+    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0666);
+    if (fd < 0) return false;
+    return close(fd) == 0;
 }
 
 FSDEF bool fs_symlink(const char *target, const char *link)
