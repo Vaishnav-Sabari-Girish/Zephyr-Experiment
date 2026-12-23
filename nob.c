@@ -1,7 +1,6 @@
 // Task runner for the Zephyr projects (replaces the justfile)
 //   Bootstrap once:  clang nob.c -o nob
 //   Then:            ./nob <command>
-#include <time.h>
 #include <unistd.h>
 #define HELP_IMPLEMENTATION
 #include "help.h"
@@ -20,16 +19,6 @@ static void register_help(void)
     help_add_command("Commands", "dts", "Run the devicetree script for a node");
 }
 
-// Run one of the D scripts, with an optional argument (NULL = none)
-static bool run_script(const char *script, const char *arg)
-{
-    Nob_Cmd cmd = {0};
-    nob_cmd_append(&cmd, script);
-    if (arg) nob_cmd_append(&cmd, arg);
-    bool ok = nob_cmd_run(&cmd);
-    nob_cmd_free(cmd);
-    return ok;
-}
 
 // Compile scripts/<name>.c, run it (arg may be NULL), then delete the binary
 static bool run_c_script(const char *name, const char *arg)
