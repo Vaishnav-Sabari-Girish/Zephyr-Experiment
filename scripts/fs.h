@@ -1,4 +1,4 @@
-// fs.h - v1.1.0 - D-like std.file / std.path for C99 on POSIX (Linux, BSD, macOS)
+// fs.h - v1.2.0 - D-like std.file / std.path for C99 on POSIX (Linux, BSD, macOS)
 //
 // # STB-style Single Header Library
 //
@@ -17,6 +17,7 @@
 //   std.file.exists       -> fs_exists()
 //   std.file.symlink      -> fs_symlink()
 //   std.file.remove       -> fs_remove()
+//   std.file.rmdirRecurse -> fs_remove_all()
 //   std.file.readText     -> fs_read_text()
 //   std.file.write        -> fs_write_text() / fs_write_file()
 //   std.file.append       -> fs_append_text()
@@ -107,6 +108,12 @@ FSDEF bool fs_symlink(const char *target, const char *link);
 FSDEF bool fs_remove(const char *path);
 // Delete an EMPTY directory.
 FSDEF bool fs_rmdir(const char *path);
+// Delete a file, a symlink or a whole directory tree, like D's rmdirRecurse
+// (and `rm -rf`, except that a missing path is an error: errno is ENOENT).
+// Symlinks are deleted, never followed, so their targets stay untouched.
+// Returns false with errno set at the first failure, which can leave a
+// partly deleted tree.
+FSDEF bool fs_remove_all(const char *path);
 
 // fs_build_path("a", "b/", "c") => "a/b/c"
 // An absolute segment discards everything before it, like D.
@@ -291,6 +298,30 @@ FSDEF bool fs_symlink(const char *target, const char *link)
 
 FSDEF bool fs_remove(const char *path) { return unlink(path) == 0; }
 FSDEF bool fs_rmdir(const char *path)  { return rmdir(path) == 0; }
+
+FSDEF bool fs_remove_all(const char *path)
+{
+    struct stat st;
+    if (lstat(path, &st) != 0) return false;
+    if (!S_ISDIR(st.st_mode)) return unlink(path) == 0;   // file or symlink
+
+    // FS_DEPTH lists a directory's content before the directory itself,
+    // so walking the list in order always deletes children first.
+    Fs_Entries entries = {0};
+    if (!fs_dir_entries(path, FS_DEPTH, false, &entries)) return false;
+
+    bool ok = true;
+    for (size_t i = 0; ok && i < entries.count; ++i) {
+        const Fs_Entry *e = &entries.items[i];
+        ok = (e->is_dir && !e->is_symlink) ? rmdir(e->path) == 0
+                                           : unlink(e->path) == 0;
+    }
+
+    int saved = errno;
+    fs_entries_free(&entries);
+    errno = saved;
+    return ok && rmdir(path) == 0;
+}
 
 FSDEF char *fs_build_path_n(const char *const *parts, size_t count)
 {
