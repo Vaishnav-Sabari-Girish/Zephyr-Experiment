@@ -65,7 +65,7 @@ static bool remove_dirs(const char *name)
 
 static bool clean(void)
 {
-    return run_script("./" SCRIPT_FOLDER "batch_clean.d", NULL)
+    return run_c_script("batch_clean", NULL)
         && remove_dirs(".ccls-cache")
         && remove_dirs(".cache");
 }
@@ -85,7 +85,7 @@ int main(int argc, char **argv)
     const char *arg = argc > 2 ? argv[2] : NULL;
 
     if (help_was_called("build")) return run_c_script("batch_build", NULL) ? 0 : 1;
-    if (help_was_called("clean")) return run_c_script("batch_clean", NULL) ? 0 : 1;
+    if (help_was_called("clean")) return clean() ? 0 : 1;
     if (help_was_called("size")) return run_c_script("batch_size", NULL) ? 0 : 1;
     if (help_was_called("check") || help_was_called("c")) {
         if (!arg) {
